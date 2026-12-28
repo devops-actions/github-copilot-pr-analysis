@@ -10,19 +10,19 @@ workflows:
     '.github/workflows/codeql.yml':
         - 'actions/checkout@v7.0.1'
         - 'github/codeql-action@v4.39.7'
-        - 'step-security/harden-runner@v2.24.0'
+        - 'step-security/harden-runner@v2.24.1'
     '.github/workflows/dependency-review.yml': []
     '.github/workflows/example.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
         - 'devops-actions/github-copilot-pr-analysis@v0.0.6'
-        - 'step-security/harden-runner@v2.24.0'
+        - 'step-security/harden-runner@v2.24.1'
     '.github/workflows/issue-pr-tag.yml': []
     '.github/workflows/npm-publish.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
-        - 'step-security/harden-runner@v2.24.0'
+        - 'step-security/harden-runner@v2.24.1'
     '.github/workflows/ossf-analysis.yml': []
     '.github/workflows/release.yml': []
     '.github/workflows/secure-inputs.yml': []
@@ -64,8 +64,8 @@ dependencies:
         commit: 'sha1-536ab0cf61cdc964bbc218ac93b5274e7c297b2c'
         owner_id: 9919
         repo_id: 259445878
-    'step-security/harden-runner@v2.24.0':
-        ref: 'v2.24.0'
-        commit: 'sha1-a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
+    'step-security/harden-runner@v2.24.1':
+        ref: 'v2.24.1'
+        commit: 'sha1-2729a7c62761011636927c1fdd6ae297c79cf96c'
         owner_id: 88700172
         repo_id: 422287306

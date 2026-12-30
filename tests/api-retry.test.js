@@ -186,7 +186,7 @@ describe('GitHubPRAnalyzer - API Retry Mechanism', () => {
             
             // Restore the original _sleep to check actual delay values
             analyzer._sleep.mockRestore();
-            const sleepSpy = jest.spyOn(analyzer, '_sleep').mockImplementation((ms) => {
+            const sleepSpy = jest.spyOn(analyzer, '_sleep').mockImplementation(() => {
                 // Just resolve immediately but capture the delay
                 return Promise.resolve();
             });

@@ -2,6 +2,7 @@
 
 import { Command } from 'commander';
 import { GitHubPRAnalyzer } from './pr-analyzer.js';
+import packageJson from '../package.json' with { type: 'json' };
 import { generateMermaidCharts } from './mermaid-generator.js';
 
 const program = new Command();
@@ -25,7 +26,7 @@ async function printRateLimitInfo(analyzer) {
 /**
  * Run PR analysis.
  */
-async function runAnalysis(options) {
+async function runAnalysis() {
     const startTime = new Date();
 
     // Get environment variables
@@ -183,7 +184,7 @@ async function runAnalysis(options) {
 /**
  * Run mermaid chart generation.
  */
-async function runChartGeneration(options) {
+async function runChartGeneration() {
     try {
         await generateMermaidCharts();
     } catch (error) {
@@ -196,7 +197,7 @@ async function runChartGeneration(options) {
 program
     .name('pr-analysis-tool')
     .description('GitHub Pull Request Analysis Tool for Copilot Usage Tracking')
-    .version('1.0.0');
+    .version(packageJson.version);
 
 program
     .command('analyze')
@@ -217,9 +218,9 @@ program
     .option('--mode <mode>', 'Execution mode: analyze or charts')
     .action((options) => {
         if (options.mode === 'analyze') {
-            runAnalysis(options);
+            runAnalysis();
         } else if (options.mode === 'charts') {
-            runChartGeneration(options);
+            runChartGeneration();
         } else {
             console.error('Error: Please specify --mode=analyze or --mode=charts, or use specific commands');
             console.log('\nAvailable commands:');

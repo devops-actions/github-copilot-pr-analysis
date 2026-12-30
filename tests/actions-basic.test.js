@@ -1,4 +1,3 @@
-import { jest } from '@jest/globals';
 import { GitHubPRAnalyzer } from '../src/pr-analyzer.js';
 
 describe('GitHubPRAnalyzer - GitHub Actions Basic Tests', () => {

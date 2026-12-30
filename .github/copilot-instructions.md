@@ -8,9 +8,9 @@ It analyzes pull requests across GitHub organizations or user accounts and repor
 
 ## Tech stack
 
-- **Runtime**: Node.js ≥ 20, ES Modules (`"type": "module"`)
+- **Runtime**: Node.js ≥ 24, ES Modules (`"type": "module"`)
 - **Key dependencies**: `axios` (HTTP), `node-cache` (caching), `commander` (CLI), `csv-writer`, `glob`
-- **Testing**: Jest with `--experimental-vm-modules` — run tests with `node --experimental-vm-modules node_modules/jest-cli/bin/jest.js`
+- **Testing**: Jest with `--experimental-vm-modules` — run with `npm test`
 - **Linting**: ESLint — run with `npm run lint`
 
 ## File layout
@@ -30,8 +30,9 @@ It analyzes pull requests across GitHub organizations or user accounts and repor
 
 - Use `export` / `import` (ESM) — never `require`.
 - All user-visible log/status output goes to `console.log` (or `console.error` for errors). In the CLI (`src/cli.js`) these are redirected to `stderr` so stdout remains clean JSON.
-- The `GitHubPRAnalyzer` constructor signature: `(token, owner, repo = null, isOrg = false)`.  
-  Pass `isOrg: true` to use the `/orgs/{org}/repos` GitHub API endpoint.
+- The `GitHubPRAnalyzer` constructor signature: `(token, owner, repo = null, isOrg = null)`.  
+  Pass `isOrg: true` to use the `/orgs/{org}/repos` GitHub API endpoint. With `null` the account type is looked up, and repositories come from `/users/{owner}/repos`.
+- For an organization all PRs are counted; for a user only the PRs they are involved in.
 - Cache keys follow the pattern `<resource>_<owner>_<page>`.
 - Retry logic with exponential backoff is centralised in `_makeApiRequestWithRetry`.
 - Private repository names are masked in CI environments (see `maskPrivateRepoName`).
@@ -49,7 +50,9 @@ copilot-pr-analysis my-org --token ghp_xxx
 ## Testing
 
 ```bash
-node --experimental-vm-modules node_modules/jest-cli/bin/jest.js
+npm test
 ```
 
-One pre-existing failure exists in `tests/api-retry-integration.test.js` (bracket formatting mismatch) — do not worry about it unless you are fixing that specific test.
+## Releasing
+
+The action and the npm package share one version. Set it in `package.json` with `npm version <x.y.z> --no-git-tag-version`, merge that, then push the matching full tag (`v1.2.3`). `release.yml` stops before creating a release when the two differ.

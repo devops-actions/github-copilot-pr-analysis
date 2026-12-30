@@ -29,14 +29,14 @@ A GitHub Action that analyzes pull requests across your repositories to track Gi
 
 ### CLI (npm package)
 
-Run directly against any GitHub organization or user without a workflow:
+Run directly against any GitHub organization or user without a workflow. The CLI needs Node.js 24 or higher:
 
 ```bash
 # Using npx (no install required)
-GH_PAT=ghp_yourtoken npx github-copilot-pr-analysis my-org
+GH_PAT=ghp_yourtoken npx @rajbos/github-copilot-pr-analysis my-org
 
 # Or install globally
-npm install -g github-copilot-pr-analysis
+npm install -g @rajbos/github-copilot-pr-analysis
 copilot-pr-analysis my-org --token ghp_yourtoken
 
 # Analyze a user account instead of an org
@@ -59,6 +59,8 @@ All progress and status messages are written to `stderr`; only the raw JSON resu
 | `--token, -t` | GitHub PAT (or set `GH_PAT` / `GITHUB_TOKEN` env var) | — |
 | `--repo, -r` | Analyze a single repository | all repos |
 | `--type` | Account type: `org` or `user` | `org` |
+
+**Which PRs are counted:** for an organization, all PRs except those from Dependabot. For a user, only the PRs where that user is the author, an assignee or a reviewer.
 
 ### Basic Usage (GitHub Actions)
 
@@ -92,7 +94,7 @@ jobs:
         uses: actions/checkout@v4
       
       - name: Run PR analysis with charts
-        uses: devops-actions/github-copilot-pr-analysis@v1
+        uses: devops-actions/github-copilot-pr-analysis@v1.0.0
         with:
           github_token: ${{ secrets.GH_PAT }}
           output_format: ${{ inputs.output_format || 'json' }}
@@ -121,7 +123,7 @@ To persist the HTTP cache between workflow runs and improve performance:
             http-cache-
       
       - name: Run PR analysis
-        uses: devops-actions/github-copilot-pr-analysis@v1
+        uses: devops-actions/github-copilot-pr-analysis@v1.0.0
         with:
           github_token: ${{ secrets.GH_PAT }}
 ```
@@ -132,7 +134,7 @@ To analyze only a specific repository:
 
 ```yaml
       - name: Run PR analysis
-        uses: devops-actions/github-copilot-pr-analysis@v1
+        uses: devops-actions/github-copilot-pr-analysis@v1.0.0
         with:
           github_token: ${{ secrets.GH_PAT }}
           analyze_all_repos: 'false'
@@ -150,7 +152,7 @@ Run only the PR analysis without generating charts:
 
 ```yaml
       - name: Run PR analysis only
-        uses: devops-actions/github-copilot-pr-analysis/analyze@v1
+        uses: devops-actions/github-copilot-pr-analysis/analyze@v1.0.0
         with:
           github_token: ${{ secrets.GH_PAT }}
           output_format: 'json'
@@ -163,7 +165,7 @@ Generate charts from existing analysis results:
 
 ```yaml
       - name: Generate charts from existing analysis
-        uses: devops-actions/github-copilot-pr-analysis/charts@v1
+        uses: devops-actions/github-copilot-pr-analysis/charts@v1.0.0
         with:
           github_token: ${{ secrets.GH_PAT }}
 ```
@@ -225,6 +227,10 @@ The action generates several outputs in the `report/` directory:
 
 ## Requirements
 
+### Node.js
+
+The action installs Node.js 24 itself. The CLI and local development need Node.js 24 or higher.
+
 ### GitHub Token Permissions
 
 Your GitHub Personal Access Token needs the following permissions:
@@ -248,7 +254,7 @@ You can control which organizations and repositories to analyze using the `skipp
 
 ```yaml
       - name: Run PR analysis with charts
-        uses: devops-actions/github-copilot-pr-analysis@v1
+        uses: devops-actions/github-copilot-pr-analysis@v1.0.0
         with:
           github_token: ${{ secrets.GH_PAT }}
           skipped_orgs: |
@@ -304,7 +310,7 @@ For more detailed information, see:
 
 ### Prerequisites
 
-- Node.js 18 or higher
+- Node.js 24 or higher
 - npm
 
 ### Setup
@@ -378,7 +384,11 @@ Originally developed by [@rajbos](https://github.com/rajbos) and extracted into 
 
 ## Version History
 
-- **v1.0.0** - Initial release with full feature set
+- **v1.0.0** - First stable release
+  - Runs on Node.js 24
+  - npm CLI with JSON output
+  - Counts all PRs of an organization (earlier versions reported 0)
+  - Detected AI tool breakdown
   - Multi-repository analysis
   - Copilot detection (Review & Agent)
   - Mermaid chart generation

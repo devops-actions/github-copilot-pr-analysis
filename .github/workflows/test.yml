@@ -1,0 +1,56 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call: # called from release.yml before it creates the release
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Lint and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  run-action:
+    name: Run the action on this repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # load the PRs and their reviews
+      actions: read       # load the Copilot workflow runs
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: $/ # this repo's action at the commit of this run
+        with:
+          github_token: ${{ github.token }}
+          analyze_all_repos: 'false'
+
+      - name: Check the report
+        run: |
+          # The action writes its report next to its own files, outside the workspace
+          report=$(find "$RUNNER_WORKSPACE/.." -path '*/report/pr_analysis_*.json' -print -quit)
+          jq '{analyzedUser, analyzedRepository, totalPRs, totalDependabotPRs}' "$report"
+          jq -e '.totalRepositories == 1' "$report" # only counted when PRs were loaded

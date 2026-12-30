@@ -55,4 +55,4 @@ npm test
 
 ## Releasing
 
-The action and the npm package share one version. Set it in `package.json` with `npm version <x.y.z> --no-git-tag-version`, merge that, then push the matching full tag (`v1.2.3`). `release.yml` stops before creating a release when the two differ.
+The action and the npm package share one version. Set it in `package.json` with `npm version <x.y.z> --no-git-tag-version`, merge that, then push the matching full tag (`v1.2.3`). `release.yml` stops before creating a release when the two differ. It publishes to npm with trusted publishing (OIDC): the package on npmjs.com is linked to `release.yml`, so renaming that file breaks publishing.

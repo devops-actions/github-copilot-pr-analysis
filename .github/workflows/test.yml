@@ -50,7 +50,17 @@ jobs:
 
       - name: Check the report
         run: |
-          # The action writes its report next to its own files, outside the workspace
-          report=$(find "$RUNNER_WORKSPACE/.." -path '*/report/pr_analysis_*.json' -print -quit)
+          report=$(ls report/pr_analysis_*.json)
           jq '{analyzedUser, analyzedRepository, totalPRs, totalDependabotPRs}' "$report"
           jq -e '.totalRepositories == 1' "$report" # only counted when PRs were loaded
+          rm -r report
+
+      - uses: $/analyze
+        with:
+          github_token: ${{ github.token }}
+          analyze_all_repos: 'false'
+
+      - uses: $/charts
+
+      - name: Check the report of the analyze sub-action
+        run: jq -e '.totalRepositories == 1' report/pr_analysis_*.json

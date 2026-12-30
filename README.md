@@ -187,7 +187,7 @@ This is useful when you want to:
 
 ## Outputs
 
-The action generates several outputs in the `report/` directory:
+The action generates several outputs in the `report/` directory of the workspace:
 
 - **`pr_analysis_YYYYMMDD_HHMMSS.json`**: Comprehensive JSON analysis with all metrics
 - **`pr_analysis_YYYYMMDD_HHMMSS.csv`**: CSV format for spreadsheet analysis (when `output_format: 'csv'`)

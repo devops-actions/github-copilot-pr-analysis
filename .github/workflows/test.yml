@@ -43,15 +43,14 @@ jobs:
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@v7.0.1
-
-      - uses: ./
+      - uses: $/ # this repo's action at the commit of this run
         with:
           github_token: ${{ github.token }}
           analyze_all_repos: 'false'
 
       - name: Check the report
         run: |
-          report=$(ls report/pr_analysis_*.json)
+          # The action writes its report next to its own files, outside the workspace
+          report=$(find "$RUNNER_WORKSPACE/.." -path '*/report/pr_analysis_*.json' -print -quit)
           jq '{analyzedUser, analyzedRepository, totalPRs, totalDependabotPRs}' "$report"
           jq -e '.totalRepositories == 1' "$report" # only counted when PRs were loaded

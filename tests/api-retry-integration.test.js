@@ -3,8 +3,18 @@ import { GitHubPRAnalyzer } from '../src/pr-analyzer.js';
 
 describe('GitHubPRAnalyzer - Integration tests with retry', () => {
     let analyzer;
-    
+    const { CI, GITHUB_ACTIONS } = process.env;
+
+    afterEach(() => {
+        if (CI !== undefined) process.env.CI = CI;
+        if (GITHUB_ACTIONS !== undefined) process.env.GITHUB_ACTIONS = GITHUB_ACTIONS;
+    });
+
     beforeEach(() => {
+        // In CI the repository name is masked in the log messages checked below
+        delete process.env.CI;
+        delete process.env.GITHUB_ACTIONS;
+
         analyzer = new GitHubPRAnalyzer('test_token', 'test_owner', 'test_repo');
         
         // Mock the sleep function to speed up tests

@@ -623,7 +623,7 @@ export function calculateOverallLineTotals(weeklyData) {
         totalFilesChanged: 0
     };
     
-    for (const [week, data] of Object.entries(weeklyData)) {
+    for (const data of Object.values(weeklyData)) {
         const prsWithLineChanges = data.pullRequests.filter(pr => pr.lineChanges);
         const copilotPRsWithLineChanges = data.pullRequests.filter(pr => pr.lineChanges && pr.copilotAssisted);
         
@@ -1133,7 +1133,6 @@ export async function generateMermaidCharts() {
         const results = JSON.parse(fileContent);
         
         const weeklyData = results.weeklyAnalysis;
-        const analyzedUser = results.analyzedUser || 'unknown';
         
         if (!weeklyData || Object.keys(weeklyData).length === 0) {
             await writeToStepSummary('## ⚠️ No Data Available');

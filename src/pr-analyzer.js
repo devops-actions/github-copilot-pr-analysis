@@ -55,7 +55,13 @@ export function shouldSkipRepository(repoData) {
  * GitHub Pull Request Analyzer for detecting Copilot collaboration.
  */
 export class GitHubPRAnalyzer {
-    constructor(token, owner, repo = null, isOrg = false) {
+    /**
+     * @param {string} token - GitHub token
+     * @param {string} owner - Organization or user login
+     * @param {string|null} repo - Single repository to analyze, or null for all
+     * @param {boolean|null} isOrg - Whether the owner is an organization, or null to look it up
+     */
+    constructor(token, owner, repo = null, isOrg = null) {
         this.token = token;
         this.owner = owner;
         this.repo = repo;
@@ -266,8 +272,28 @@ export class GitHubPRAnalyzer {
                 timeUntilResetTotalSeconds: totalSeconds
             };
         } catch (error) {
-            throw new Error(`Failed to get rate limit info: ${error.message}`);
+            throw new Error(`Failed to get rate limit info: ${error.message}`, { cause: error });
         }
+    }
+
+    /**
+     * Check if the owner is an organization, looking it up when the caller did not say.
+     * Kept apart from isOrg, so the lookup does not change which repositories are listed:
+     * /orgs/{org}/repos also returns private repositories, /users/{owner}/repos does not.
+     */
+    async isOrganizationOwner() {
+        if (this.isOrg !== null) {
+            return this.isOrg;
+        }
+
+        const account = await this._makeApiRequestWithRetry(
+            () => this.api.get(`/users/${this.owner}`),
+            `account type of ${this.owner}`,
+            3,
+            true,
+            `account_${this.owner}`
+        );
+        return account.type === 'Organization';
     }
 
     /**
@@ -326,7 +352,7 @@ export class GitHubPRAnalyzer {
                     }
                 }
 
-                throw new Error(`Failed to fetch repositories for ${this.owner}: ${error.message}`);
+                throw new Error(`Failed to fetch repositories for ${this.owner}: ${error.message}`, { cause: error });
             }
         }
         
@@ -343,7 +369,7 @@ export class GitHubPRAnalyzer {
             partiallySkipped: {}
         };
         
-        let content = '';
+        let content;
         
         // Check environment variable first (from workflow input)
         if (process.env.SKIPPED_ORGS) {
@@ -453,7 +479,7 @@ export class GitHubPRAnalyzer {
                     console.log(`Repository [${maskedName}] not found or not accessible`);
                     return [];
                 }
-                throw new Error(`Failed to fetch pull requests for ${repo}: ${error.message}`);
+                throw new Error(`Failed to fetch pull requests for ${repo}: ${error.message}`, { cause: error });
             }
         }
         
@@ -778,6 +804,7 @@ export class GitHubPRAnalyzer {
         
         const weeklyData = {};
         const skippedOrgs = await this.loadSkippedOrganizations();
+        const ownerIsOrg = await this.isOrganizationOwner();
         
         let repositories;
         if (this.repo) {
@@ -855,11 +882,12 @@ export class GitHubPRAnalyzer {
                         continue;
                     }
 
-                    // Check if authenticated user is involved in the PR
-                    let isUserInvolved = false;
+                    // For a user, only count the PRs they are involved in. An organization
+                    // can't be an author, assignee or reviewer, so count all of its PRs.
+                    let isUserInvolved = ownerIsOrg;
 
                     // Check author
-                    if (pr.user && pr.user.login === this.owner) {
+                    if (!isUserInvolved && pr.user && pr.user.login === this.owner) {
                         isUserInvolved = true;
                     }
 
@@ -878,7 +906,7 @@ export class GitHubPRAnalyzer {
                         }
                     }
 
-                    // Skip PR if authenticated user is not involved
+                    // Skip PR if the user is not involved
                     if (!isUserInvolved) {
                         continue;
                     }
@@ -1220,52 +1248,6 @@ export class GitHubPRAnalyzer {
     }
 
     /**
-     * Create a text summary of the analysis results.
-     * @param {Object} results - The analysis results
-     * @returns {string} The formatted text summary
-     */    createTextSummary(results) {
-        let textContent = `# Pull Request Analysis\n\n`;
-        textContent += `Found ${results.totalPRs} pull requests`;
-        if (results.totalCopilotPRs > 0) {
-            const copilotPercentage = Math.round((results.totalCopilotPRs / results.totalPRs) * 100);
-            textContent += ` (${results.totalCopilotPRs} with Copilot assistance, ${copilotPercentage}%)\n\n`;
-        } else {
-            textContent += `\n\n`;
-        }
-
-        textContent += `| Week | Copilot | Pull Request | Comments | Lines Changed | Action Minutes |\n`;
-        textContent += `|------|----------|--------------|-----------|---------------|----------------|\n`;
-
-        // Sort weeks chronologically
-        const sortedWeeks = Object.keys(results.weeklyAnalysis).sort();
-
-        for (const week of sortedWeeks) {
-            const weekData = results.weeklyAnalysis[week];
-            if (weekData.pullRequests && weekData.pullRequests.length > 0) {
-                for (const pr of weekData.pullRequests) {
-                    const prLink = `[#${pr.number} ${pr.title}](${pr.url})`;
-                    const aiDisplay = pr.aiAssisted ? `${pr.aiTool}-${pr.aiType}` : 'none';
-                    
-                    // Calculate line changes
-                    const linesChanged = pr.lineChanges ? 
-                        `+${pr.lineChanges.additions}/-${pr.lineChanges.deletions}` : 
-                        'n/a';
-                    
-                    // Get comments count - using collaborators (excluding the author) as a proxy since we have that data
-                    const commentsCount = pr.collaborators ? pr.collaborators.length - 1 : 0; // Subtract 1 for author
-                    
-                    // Get action minutes if available (this might need to be added to the data structure)
-                    const actionMinutes = pr.actionMinutes || 'n/a';
-                    
-                    textContent += `| ${week} | ${aiDisplay} | ${prLink} | ${commentsCount} | ${linesChanged} | ${actionMinutes} |\n`;
-                }
-            }
-        }
-
-        return textContent;
-    }
-
-    /**
      * Save results to file in specified format.
      */
     async saveResults(results, outputFormat = 'json') {
@@ -1335,7 +1317,7 @@ export class GitHubPRAnalyzer {
                 throw new Error(`Unsupported output format: ${outputFormat}`);
             }
         } catch (error) {
-            throw new Error(`Failed to save results: ${error.message}`);
+            throw new Error(`Failed to save results: ${error.message}`, { cause: error });
         }
     }
 

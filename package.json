@@ -24,8 +24,8 @@
     "start": "node src/index.js",
     "analyze": "node src/index.js --mode=analyze",
     "charts": "node src/index.js --mode=charts",
-    "test": "node --experimental-vm-modules node_modules/.bin/jest",
-    "test:watch": "jest --watch",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
     "lint": "eslint src/ tests/"
   },
   "keywords": [
@@ -41,19 +41,21 @@
   "license": "MIT",
   "dependencies": {
     "axios": "^1.23.0",
-    "node-cache": "^5.1.2",
     "commander": "^15.1.0",
     "csv-writer": "^1.6.0",
-    "glob": "^15.0.15"
+    "glob": "^15.0.15",
+    "node-cache": "^5.1.2"
   },
   "devDependencies": {
-    "jest": "^30.5.2",
-    "eslint": "^10.17.0",
     "@babel/preset-env": "^8.1.5",
-    "babel-jest": "^30.5.2"
+    "@eslint/js": "^10.0.1",
+    "babel-jest": "^30.5.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "jest": "^30.5.2"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=24.0.0"
   },
   "overrides": {
     "js-yaml": "^3.15.0",

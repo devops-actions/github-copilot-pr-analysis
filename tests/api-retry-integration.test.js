@@ -89,7 +89,7 @@ describe('GitHubPRAnalyzer - Integration tests with retry', () => {
         expect(result).toEqual([]);
         expect(mockGetMethod).toHaveBeenCalledTimes(1);
         expect(analyzer._sleep).not.toHaveBeenCalled();
-        expect(consoleSpy).toHaveBeenCalledWith('Repository test/repo not found or not accessible');
+        expect(consoleSpy).toHaveBeenCalledWith('Repository [test/repo] not found or not accessible');
         
         consoleSpy.mockRestore();
     });

@@ -2,9 +2,9 @@
 
 import { Command } from 'commander';
 import { GitHubPRAnalyzer } from './pr-analyzer.js';
+import packageJson from '../package.json' with { type: 'json' };
 
 // Redirect console.log to stderr so stdout carries only JSON output
-const originalLog = console.log;
 console.log = (...args) => process.stderr.write(args.join(' ') + '\n');
 
 const program = new Command();
@@ -12,7 +12,7 @@ const program = new Command();
 program
     .name('copilot-pr-analysis')
     .description('Analyze GitHub PRs for Copilot usage and output raw JSON')
-    .version('1.0.0')
+    .version(packageJson.version)
     .argument('<org>', 'GitHub organization or user name to analyze')
     .option('-t, --token <token>', 'GitHub personal access token (defaults to GH_PAT or GITHUB_TOKEN env var)')
     .option('-r, --repo <repo>', 'Analyze a single repository instead of all repos')

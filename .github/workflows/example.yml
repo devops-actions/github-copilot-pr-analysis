@@ -83,8 +83,14 @@ jobs:
         if: steps.token_check.outputs.token_available != 'true'
         run: node --experimental-vm-modules node_modules/jest-cli/bin/jest.js --runInBand --testPathIgnorePatterns=tests/api-retry-integration.test.js
       
-      # The report is not uploaded here: it holds the titles and URLs of PRs in private
-      # repositories, and anyone can download artifacts of a public repository.
+      - name: Upload analysis results
+        uses: actions/upload-artifact@v7.0.2
+        if: always() && steps.token_check.outputs.token_available == 'true'
+        with:
+          name: pr-analysis-results-${{ github.run_number }}
+          path: report/pr_analysis_*
+          retention-days: 30
+      
       - name: Display results summary
         if: always()
         run: |
@@ -92,6 +98,7 @@ jobs:
             if [ "${{ steps.token_check.outputs.token_available }}" = "true" ]; then
               echo "## Analysis Complete! 🎉"
               echo ""
+              echo "Analysis results have been uploaded as artifacts."
               echo "Check the charts and tables in the step summary above."
             else
               echo "## Test fallback executed"

@@ -2,7 +2,7 @@
 
 ## Project overview
 
-This is a **Node.js ESM project** that ships both as a GitHub Action (`action.yml`) and as an npm CLI package (`@rajbos/github-copilot-pr-analysis`).
+This is a **Node.js ESM project** that ships both as a GitHub Action (`action.yml`) and as an npm CLI package (`@devops-actions/github-copilot-pr-analysis`).
 
 It analyzes pull requests across GitHub organizations or user accounts and reports Copilot, Claude, and Codex usage patterns with weekly breakdown and optional Mermaid chart generation.
 
@@ -55,4 +55,4 @@ npm test
 
 ## Releasing
 
-The action and the npm package share one version. Set it in `package.json` with `npm version <x.y.z> --no-git-tag-version`, merge that, then push the matching full tag (`v1.2.3`). `release.yml` stops before creating a release when the two differ.
+The action and the npm package share one version. Set it in `package.json` with `npm version <x.y.z> --no-git-tag-version`, merge that, then push the matching full tag (`v1.2.3`). `release.yml` stops before creating a release when the two differ. It publishes to npm with trusted publishing (OIDC): the package on npmjs.com is linked to `release.yml`, so renaming that file breaks publishing.

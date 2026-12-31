@@ -33,10 +33,10 @@ Run directly against any GitHub organization or user without a workflow. The CLI
 
 ```bash
 # Using npx (no install required)
-GH_PAT=ghp_yourtoken npx @rajbos/github-copilot-pr-analysis my-org
+GH_PAT=ghp_yourtoken npx @devops-actions/github-copilot-pr-analysis my-org
 
 # Or install globally
-npm install -g @rajbos/github-copilot-pr-analysis
+npm install -g @devops-actions/github-copilot-pr-analysis
 copilot-pr-analysis my-org --token ghp_yourtoken
 
 # Analyze a user account instead of an org
@@ -187,7 +187,7 @@ This is useful when you want to:
 
 ## Outputs
 
-The action generates several outputs in the `report/` directory:
+The action generates several outputs in the `report/` directory of the workspace:
 
 - **`pr_analysis_YYYYMMDD_HHMMSS.json`**: Comprehensive JSON analysis with all metrics
 - **`pr_analysis_YYYYMMDD_HHMMSS.csv`**: CSV format for spreadsheet analysis (when `output_format: 'csv'`)

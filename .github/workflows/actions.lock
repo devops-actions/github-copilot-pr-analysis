@@ -20,13 +20,10 @@ workflows:
         - 'devops-actions/github-copilot-pr-analysis@v0.0.6'
         - 'step-security/harden-runner@v2.24.1'
     '.github/workflows/issue-pr-tag.yml': []
-    '.github/workflows/npm-publish.yml':
-        - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v7.2.0'
-        - 'step-security/harden-runner@v2.24.1'
     '.github/workflows/ossf-analysis.yml': []
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.2.0'
         - 'step-security/harden-runner@v2.24.1'
     '.github/workflows/secure-inputs.yml': []
     '.github/workflows/test.yml':

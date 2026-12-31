@@ -42,17 +42,19 @@ runs:
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}
+        ACTION_PATH: ${{ github.action_path }}
         OUTPUT_FORMAT: ${{ inputs.output_format }}
         ANALYZE_ALL_REPOS: ${{ inputs.analyze_all_repos }}
         CLEAN_CACHE: ${{ inputs.clean_cache }}
         SKIPPED_ORGS: ${{ inputs.skipped_orgs }}
-      run: npm run analyze
-      working-directory: ${{ github.action_path }}
+      # Runs in the workspace, so later steps can use the report
+      run: node "$ACTION_PATH/src/index.js" --mode=analyze
 
     - name: Generate Mermaid Charts
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}
+        ACTION_PATH: ${{ github.action_path }}
         OUTPUT_TO_STEP_SUMMARY: ${{ inputs.output_to_step_summary }}
-      run: npm run charts
-      working-directory: ${{ github.action_path }}
+      # Runs in the workspace, so later steps can use the report
+      run: node "$ACTION_PATH/src/index.js" --mode=charts

@@ -55,15 +55,32 @@ jobs:
   npm-publish:
     name: Publish to npm
     needs: release
-    # A release published with GITHUB_TOKEN does not trigger the `release` event, so publish
-    # here. Only when this run created the release: a release published by hand already
-    # triggers npm-publish.yml through its `release: published` trigger.
-    if: needs.release.outputs.release-created == 'true'
+    runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write       # npm provenance
-    uses: ./.github/workflows/npm-publish.yml
-    secrets: inherit
+      id-token: write       # npm trusted publishing (OIDC), so no npm token is needed
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24' # trusted publishing needs npm 11.5.1 or higher
+
+      # The trusted publisher on npmjs.com is linked to this file name (release.yml).
+      # npm adds the provenance itself.
+      - name: Publish, unless this version is already on npm
+        run: |
+          package=$(jq -r '"\(.name)@\(.version)"' package.json)
+          if [ -n "$(npm view "$package" version 2>/dev/null)" ]; then
+            echo "[$package] is already on npm"
+          else
+            npm publish
+          fi
 
   version-check:
     name: Version check

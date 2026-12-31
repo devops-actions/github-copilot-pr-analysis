@@ -25,21 +25,23 @@ runs:
   using: 'composite'
   steps:
     - name: Set up Node.js
-      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: '24'
-        cache: 'npm'
 
     - name: Install dependencies
       shell: bash
       run: npm ci
+      working-directory: ${{ github.action_path }}/..
 
     - name: Run PR analysis
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}
+        ACTION_PATH: ${{ github.action_path }}/..
         OUTPUT_FORMAT: ${{ inputs.output_format }}
         ANALYZE_ALL_REPOS: ${{ inputs.analyze_all_repos }}
         CLEAN_CACHE: ${{ inputs.clean_cache }}
         SKIPPED_ORGS: ${{ inputs.skipped_orgs }}
-      run: npm run analyze
+      # Runs in the workspace, so later steps can use the report
+      run: node "$ACTION_PATH/src/index.js" --mode=analyze

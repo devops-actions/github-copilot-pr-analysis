@@ -64,7 +64,7 @@ jobs:
       
       - name: Run PR analysis with charts
         if: steps.token_check.outputs.token_available == 'true'
-        uses: devops-actions/github-copilot-pr-analysis@v0.0.6
+        uses: devops-actions/github-copilot-pr-analysis@v1.0.0
         with:
           github_token: ${{ secrets.GH_PAT }}
           output_format: ${{ inputs.output_format || 'json' }}

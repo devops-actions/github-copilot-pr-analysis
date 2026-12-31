@@ -2,7 +2,7 @@
 
 ## Overview
 
-This repository includes a GitHub Actions workflow and Python scripts to analyze pull requests from the last 3 months across all user repositories, with a focus on GitHub Copilot collaboration detection and visualization.
+This repository includes a GitHub Actions workflow and Python scripts to analyze pull requests from the last 3 months across all user repositories, with a focus on AI-assisted PRs (GitHub Copilot, Claude and Codex) and their time to merge.
 
 ## Files
 
@@ -24,11 +24,12 @@ The script analyzes pull requests and provides:
 5. **Pull Request Retrieval**: Fetches all PRs from the past 3 months using GitHub's REST API
 6. **Collaborator Analysis**: Identifies all collaborators on PRs
 7. **Weekly Grouping**: Calculates PR counts for each week
-8. **Copilot Detection**: Determines which PRs were co-created with GitHub Copilot
+8. **AI Tool Detection**: Determines which PRs were made or reviewed with GitHub Copilot, Claude or Codex
 9. **Dependabot Detection**: Identifies PRs created by Dependabot for dependency updates
 10. **Output Formats**: Results in JSON or CSV format
 11. **Repository Filtering**: Automatically skips archived and disabled repositories to focus analysis on active repositories
-12. **Commit Count Analysis**: For Copilot-assisted PRs, analyzes and reports the breakdown of commits by user vs Copilot
+12. **Commit Count Analysis**: For AI-assisted PRs, reports the commits by the user and by each AI tool
+13. **Time to Merge**: Compares AI-assisted and manual PRs, see [Time to Merge](#time-to-merge)
 
 #### Commit Count Analysis
 
@@ -110,29 +111,36 @@ The script includes real-time GitHub API rate limit monitoring to help users und
 
 This monitoring helps users understand their API consumption and plan analysis runs accordingly, especially important for large-scale repository analysis.
 
-#### Copilot Detection Methods
+#### AI Tool Detection Methods
 
-The script detects GitHub Copilot collaboration and categorizes by assistance type:
+The first match decides the tool (Copilot, Claude or Codex). Each PR counts for one tool.
 
-- **Author Detection**: PRs created by the Copilot bot user (categorized as 'agent')
-- **Keyword Analysis**: PR titles/descriptions mentioning "copilot", "co-pilot", "github copilot", "ai-assisted"
-  - **Review Type**: Keywords like "review", "feedback", "suggestion", "comment", "approve"
-  - **Agent Type**: Keywords like "generate", "create", "implement", "code", "develop", "write"
-- **Assignee Analysis**: PRs with Copilot as an assignee (categorized as 'review')
-- **Commit Analysis**: Commit messages mentioning Copilot or containing co-authored-by patterns
-  - **Co-authored Commits**: Indicate code generation (categorized as 'agent')
-  - **Review Context**: Commit messages with review-related keywords (categorized as 'review')
+| Order | Signal | Tools | Type |
+|-------|--------|-------|------|
+| 1 | The bot of the tool created the PR | All | Agent |
+| 2 | The bot is an assignee | All | Agent |
+| 3 | The bot reviewed the PR | All | Review |
+| 4 | A commit has a `Co-authored-by` trailer with the tool | All | Agent |
+| 4 | A commit message mentions Copilot | Copilot | Review or agent, depending on the text |
+| 5 | The title or description mentions Copilot or "AI-assisted" | Copilot | Review or agent, depending on the text |
 
-**Categories:**
-- **Coding Review**: PRs where Copilot was used for code review assistance
-- **Coding Agent**: PRs where Copilot was used for code generation/development
+AI use that leaves no trace in the PR is not detected, so that PR counts as manual.
+
+#### Time to Merge
+
+Compares the median time from creation to merge of AI-assisted and manual PRs over the whole period.
+
+- Only merged PRs that were created in the period count. Dependabot PRs are left out. PRs that are still open are not in the median, so slow PRs of the last weeks are missing.
+- It uses the PRs that are already loaded, so it needs no extra API calls.
+- A group with fewer than 10 merged PRs is marked as small. Do not draw conclusions from it.
+- A difference does not show that AI caused it. The size and type of the changes also play a role.
 
 #### Dependabot Detection Methods
 
 The script detects Dependabot PRs through:
 
 - **Author Detection**: PRs created by dependabot or dependabot[bot] users
-- **Title Pattern Analysis**: PR titles with patterns like "bump", "update", "build(deps)", typical of dependency updates
+- **Title Pattern Analysis**: PR titles with patterns like "bump", "update", "build(deps)", typical of dependency updates. This also matches PRs by others with these words in the title
 
 #### Usage
 
@@ -151,8 +159,8 @@ python scripts/pr_analysis.py
 
 This script reads the JSON analysis results and generates interactive mermaid charts:
 
-1. **PR Trends Chart**: Shows total PRs, Copilot-assisted PRs, and Dependabot PRs over time
-2. **Copilot Usage Percentage Chart**: Displays the percentage trends for Copilot adoption
+1. **PR Trends Chart**: Shows total PRs and the PRs assisted by Copilot, Claude and Codex over time
+2. **AI Tool Usage Percentage Chart**: Displays the percentage of PRs per AI tool
 3. **Copilot Assistance Types Chart**: Stacked bar chart showing breakdown by assistance type (Coding Review vs Coding Agent)
 4. **Repository Activity Breakdown**: Shows top repositories by PR activity (when analyzing all repos)
 
@@ -185,49 +193,47 @@ The workflow:
 
 ### JSON Output Structure
 
+Shortened example. Every week also has the review, agent and percentage fields of each tool.
+
 ```json
 {
-  "analysis_date": "2025-01-06T21:30:00Z",
-  "period_start": "2024-10-06T21:30:00Z",
-  "period_end": "2025-01-06T21:30:00Z",
-  "analyzed_user": "rajbos",
-  "analyzed_repository": "all_repositories",
-  "total_prs": 15,
-  "total_copilot_prs": 8,
-  "total_copilot_review_prs": 3,
-  "total_copilot_agent_prs": 5,
-  "total_dependabot_prs": 4,
-  "total_repositories": 42,
-  "weekly_analysis": {
-    "2024-W41": {
-      "total_prs": 3,
-      "copilot_assisted_prs": 1,
-      "copilot_review_prs": 0,
-      "copilot_agent_prs": 1,
-      "copilot_percentage": 33.33,
-      "copilot_review_percentage": 0.0,
-      "copilot_agent_percentage": 33.33,
-      "dependabot_prs": 1,
-      "dependabot_percentage": 33.33,
-      "unique_collaborators": 2,
-      "collaborators": ["rajbos", "dependabot"],
-      "repositories": ["repo1", "repo2"],
-      "pull_requests": [
+  "analysisDate": "2026-01-06T21:30:00.000Z",
+  "periodStart": "2025-10-08T21:30:00.000Z",
+  "periodEnd": "2026-01-06T21:30:00.000Z",
+  "analyzedUser": "rajbos",
+  "analyzedRepository": "all_repositories",
+  "totalPRs": 45,
+  "totalAIAssistedPRs": 28,
+  "totalCopilotPRs": 12,
+  "totalClaudePRs": 14,
+  "totalCodexPRs": 2,
+  "totalDependabotPRs": 4,
+  "totalRepositories": 42,
+  "timeToMerge": {
+    "smallGroupLimit": 10,
+    "aiAssisted": { "mergedPRs": 25, "medianHours": 5.25, "smallGroup": false },
+    "manual": { "mergedPRs": 8, "medianHours": 20.5, "smallGroup": true }
+  },
+  "weeklyAnalysis": {
+    "2025-W41": {
+      "totalPRs": 3,
+      "copilotAssistedPRs": 1,
+      "claudeAssistedPRs": 1,
+      "codexAssistedPRs": 0,
+      "aiAssistedPRs": 2,
+      "aiPercentage": 66.67,
+      "pullRequests": [
         {
           "number": 1,
           "title": "Test PR",
           "author": "rajbos",
-          "repository": "repo1",
-          "created_at": "2024-10-08T10:00:00Z",
-          "copilot_assisted": true,
-          "copilot_type": "agent",
-          "dependabot_pr": false,
-          "url": "https://github.com/rajbos/repo1/pull/1",
-          "commit_counts": {
-            "total_commits": 5,
-            "user_commits": 3,
-            "copilot_commits": 2
-          }
+          "repository": "rajbos/repo1",
+          "createdAt": "2025-10-08T22:00:00Z",
+          "mergedAt": "2025-10-09T08:00:00Z",
+          "aiAssisted": true,
+          "aiTool": "claude",
+          "aiType": "agent",
+          "url": "https://github.com/rajbos/repo1/pull/1"
         }
       ]
     }
@@ -235,11 +241,23 @@ The workflow:
 }
 ```
 
+`mergedAt` is `null` for a PR that is not merged, and `medianHours` is `null` for a group without merged PRs.
+
 ### CSV Output Structure
 
+`pr_analysis_*.csv` has one row per week:
+
 ```csv
-Week,Total PRs,Copilot Assisted PRs,Copilot Review PRs,Copilot Agent PRs,Copilot Percentage,Copilot Review Percentage,Copilot Agent Percentage,Unique Collaborators,Collaborators
-2024-W41,3,1,0,1,33.33,0.0,33.33,2,"rajbos, dependabot"
+Week,Total PRs,Copilot Assisted PRs,Copilot Review PRs,Copilot Agent PRs,Copilot Percentage,Copilot Review Percentage,Copilot Agent Percentage,Unique Collaborators,Collaborators,Actions Minutes,Actions Runs
+2025-W41,3,1,0,1,33.33,0,33.33,2,"rajbos, octocat",12,3
+```
+
+`time_to_merge_*.csv` has one row per group, for the whole period:
+
+```csv
+Group,Merged PRs,Median Hours To Merge,Small Group
+AI-assisted,25,5.25,false
+Manual,8,20.5,true
 ```
 
 ## Security
@@ -276,10 +294,12 @@ Add your Personal Access Token as a repository secret:
 
 The workflow automatically generates charts and data tables in the step summary:
 
-- **📈 Pull Request Trends**: Line chart showing total PRs, Copilot-assisted PRs, and Dependabot PRs over time
+- **📈 Pull Request Trends**: Line chart showing total PRs and the PRs assisted by Copilot, Claude and Codex over time
   - **📊 Pull Request Trends Data**: Corresponding table with exact weekly numbers (in collapsed section)
-- **🤖 GitHub Copilot Usage Trends**: Percentage chart showing Copilot adoption patterns
-  - **📊 Copilot Usage Percentage Data**: Corresponding table with exact weekly percentages (in collapsed section)
+- **🤖 AI Tools**: Table with the totals of Copilot, Claude and Codex
+- **⏳ Time to Merge**: Table that compares AI-assisted and manual PRs
+- **🤖 AI Tool Usage Trends**: Percentage chart per AI tool
+  - **📊 AI Tool Usage Percentage Data**: Corresponding table with exact weekly percentages (in collapsed section)
 - **🤖📝 GitHub Copilot Assistance Types**: Stacked bar chart showing breakdown by assistance type (Coding Review vs Coding Agent)
   - **📊 Copilot Assistance Types Data**: Corresponding table with assistance type breakdown (in collapsed section)
 - **📚 Repository Activity Breakdown**: Bar chart of most active repositories

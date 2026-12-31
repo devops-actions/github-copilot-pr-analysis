@@ -409,10 +409,10 @@ describe('Step Summary Integration', () => {
             expect(result).toContain('"25/03"');
         });
 
-        test('emits correct bar counts', () => {
+        test('emits correct counts', () => {
             const result = generateCodingAgentWeeklyChart(weeklyData, results);
-            expect(result).toContain('bar "GitHub Copilot" [10, 10]');
-            expect(result).toContain('bar "Claude" [2, 1]');
+            expect(result).toContain('line "GitHub Copilot" [10, 10]');
+            expect(result).toContain('line "Claude" [2, 1]');
         });
 
         test('includes single-attribution note in legend', () => {

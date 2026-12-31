@@ -4,6 +4,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import createCsvWriter from 'csv-writer';
 import { REPORT_FOLDER } from './constants.js';
+import { calculateTimeToMerge, writeTimeToMergeCsv } from './time-to-merge.js';
 
 /**
  * Check if the script is running in a CI environment (GitHub Actions).
@@ -1072,6 +1073,7 @@ export class GitHubPRAnalyzer {
                         author: pr.user ? pr.user.login : 'unknown',
                         repository: maskedRepoName,
                         createdAt: pr.created_at,
+                        mergedAt: pr.merged_at || null,
                         copilotAssisted: copilotAssisted,
                         copilotType: copilotAssisted ? aiType : undefined,
                         aiAssisted: aiAssisted,
@@ -1275,6 +1277,7 @@ export class GitHubPRAnalyzer {
             totalRepositories: totalRepositories,
             totalActionsMinutes: totalActionsMinutes,
             totalActionsRuns: totalActionsRuns,
+            timeToMerge: calculateTimeToMerge(finalWeeklyData),
             weeklyAnalysis: finalWeeklyData
         };
     }
@@ -1344,6 +1347,7 @@ export class GitHubPRAnalyzer {
                 });
                 
                 await writer.writeRecords(records);
+                await writeTimeToMergeCsv(`${REPORT_FOLDER}time_to_merge_${timestamp}.csv`, results.timeToMerge);
                 return filename;
             } else {
                 throw new Error(`Unsupported output format: ${outputFormat}`);

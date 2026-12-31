@@ -1,13 +1,14 @@
 # PR Analysis Tool
 
-A JavaScript/Node.js tool for analyzing GitHub pull requests to track GitHub Copilot usage and collaboration patterns.
+A JavaScript/Node.js tool for analyzing GitHub pull requests to track the use of AI tools (GitHub Copilot, Claude and Codex) and compare the time to merge of AI-assisted and manual PRs.
 
 ## Features
 
-- **Copilot Detection**: Automatically detects GitHub Copilot collaboration in PRs with categorization:
+- **AI Tool Detection**: Automatically detects GitHub Copilot, Claude and Codex in PRs with categorization:
   - `agent`: Code generation/development assistance
   - `review`: Code review assistance  
-  - `none`: No Copilot collaboration detected
+  - `none`: No AI tool detected
+- **Time to Merge**: Median time from creation to merge for AI-assisted and manual PRs
 
 - **Multiple Output Formats**: Supports both JSON and CSV output
 - **Flexible Analysis**: Analyze single repositories or all user repositories
@@ -87,18 +88,20 @@ node src/index.js --mode=charts
 ### JSON Format
 The tool generates comprehensive JSON files with weekly breakdowns including:
 - Total PRs per week
-- Copilot-assisted PRs (by type)
+- Copilot, Claude and Codex assisted PRs (by type)
+- Time to merge of AI-assisted and manual PRs, for the whole period
 - Collaborator statistics
 - Repository information
 - Individual PR details
 
 ### CSV Format
-Simplified CSV output with weekly summary data suitable for spreadsheet analysis.
+Simplified CSV output with weekly summary data suitable for spreadsheet analysis. The time to merge comparison is in its own file, `time_to_merge_*.csv`, with one row per group.
 
 ### Mermaid Charts
 When run in GitHub Actions, generates visual charts showing:
 - PR trends over time
-- Copilot usage percentage trends  
+- Usage percentage of Copilot, Claude and Codex
+- Distribution over the AI tools
 - Copilot assistance type breakdowns
 
 ## Testing
@@ -120,6 +123,8 @@ The test suite includes 10 test cases covering:
 The tool is modular with separate concerns:
 
 - `src/pr-analyzer.js` - Core analysis logic and GitHub API integration
+- `src/ai-tools.js` - The detected AI tools
+- `src/time-to-merge.js` - Time to merge comparison
 - `src/mermaid-generator.js` - Chart generation and visualization
 - `src/index.js` - Command-line interface and orchestration
 - `tests/` - Comprehensive test suite
@@ -132,15 +137,15 @@ The tool is designed to work seamlessly in GitHub Actions workflows with:
 - Step summary integration for chart display
 - Efficient caching to respect rate limits
 
-## Copilot Detection Logic
+## AI Tool Detection Logic
 
-The tool uses a priority-based detection system:
+The first match decides the tool (`copilot`, `claude` or `codex`) and the type:
 
-1. **Author Detection**: PRs created by Copilot bot → `agent`
-2. **Assignee Analysis**: Copilot as assignee → `agent`  
-3. **Reviewer Analysis**: Copilot-related bots as reviewers → `review`
-4. **Commit Analysis**: Co-authored commits and commit messages → context-based
-5. **Content Analysis**: PR titles/descriptions mentioning Copilot → context-based
+1. **Author**: PR created by the bot of a tool → `agent`
+2. **Assignee**: The bot is an assignee → `agent`
+3. **Reviewer**: The bot reviewed the PR → `review`
+4. **Commits**: A `Co-authored-by` trailer with the tool → `agent`. For Copilot, a mention in the commit message also counts → context-based
+5. **Title and description**: Copilot only, a mention of Copilot or "AI-assisted" → context-based
 
 ## Rate Limiting
 

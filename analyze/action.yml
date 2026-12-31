@@ -1,5 +1,5 @@
 name: 'PR Analysis'
-description: 'Run PR analysis to detect Copilot collaboration'
+description: 'Analyze PRs to detect Copilot, Claude and Codex usage and compare time to merge'
 inputs:
   github_token:
     description: 'GitHub token with repo and pull-requests read permissions'

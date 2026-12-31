@@ -1,6 +1,8 @@
 import fs from 'fs/promises';
 import { glob } from 'glob';
 import { REPORT_FOLDER } from './constants.js';
+import { AI_TOOLS, chartColors, generateAIToolsTable } from './ai-tools.js';
+import { generateTimeToMergeTable } from './time-to-merge.js';
 
 /**
  * Check if the script is running in a CI environment (GitHub Actions).
@@ -92,8 +94,9 @@ export function generateTrendChart(weeklyData) {
     // Generate chart data
     const chartLines = [];
     chartLines.push('```mermaid');
+    chartLines.push(chartColors(['#808080', ...AI_TOOLS.map(tool => tool.color)]));
     chartLines.push('xychart-beta');
-    chartLines.push('    title "Pull Requests total vs GitHub Copilot Assisted"');
+    chartLines.push('    title "Pull Requests total vs AI Assisted"');
     chartLines.push('    x-axis [' + sortedWeeks.map(week => `"${formatWeekForDisplay(week)}"`).join(', ') + ']');
     
     const maxPRs = Math.max(...Object.values(weeklyData).map(data => data.totalPRs));
@@ -103,9 +106,11 @@ export function generateTrendChart(weeklyData) {
     const totalPrs = sortedWeeks.map(week => weeklyData[week].totalPRs);
     chartLines.push('    line "Total Pull Requests" [' + totalPrs.join(', ') + ']');
     
-    // Copilot PRs line
-    const copilotPrs = sortedWeeks.map(week => weeklyData[week].copilotAssistedPRs);
-    chartLines.push('    line "GitHub Copilot Assisted" [' + copilotPrs.join(', ') + ']');
+    // One line per AI tool
+    for (const { name, key } of AI_TOOLS) {
+        const prs = sortedWeeks.map(week => weeklyData[week][`${key}AssistedPRs`] || 0);
+        chartLines.push(`    line "${name} Assisted" [` + prs.join(', ') + ']');
+    }
     
     chartLines.push('```');
     
@@ -113,8 +118,8 @@ export function generateTrendChart(weeklyData) {
     const legendExplanation = [
         '',
         '**Legend:**',
-        '- 📈 **Total Pull Requests**: All PRs created during each week',
-        '- 🤖 **GitHub Copilot Assisted**: PRs that included AI-generated code contributions',
+        '- **Total Pull Requests** (gray): All PRs created during each week, without Dependabot',
+        ...AI_TOOLS.map(({ name, colorName }) => `- **${name} Assisted** (${colorName}): PRs where ${name} was the detected AI tool, for coding or review`),
     ];
     
     return chartLines.concat(legendExplanation).join('\n');
@@ -204,16 +209,17 @@ export function generatePercentageChart(weeklyData) {
     // Generate chart data
     const chartLines = [];
     chartLines.push('```mermaid');
+    chartLines.push(chartColors(AI_TOOLS.map(tool => tool.color)));
     chartLines.push('xychart-beta');
-    chartLines.push('    title "GitHub Copilot Usage Percentage Over Time"');
+    chartLines.push('    title "AI Tool Usage Percentage Over Time"');
     chartLines.push('    x-axis [' + sortedWeeks.map(week => `"${formatWeekForDisplay(week)}"`).join(', ') + ']');
     chartLines.push('    y-axis "Percentage %" 0 --> 100');
     
-    // Copilot percentage line
-    const copilotPercentages = sortedWeeks.map(week => 
-        Math.round((weeklyData[week].copilotPercentage || 0) * 100) / 100
-    );
-    chartLines.push('    line "Copilot Usage %" [' + copilotPercentages.join(', ') + ']');
+    // One percentage line per AI tool
+    for (const { name, key } of AI_TOOLS) {
+        const percentages = sortedWeeks.map(week => Math.round((weeklyData[week][`${key}Percentage`] || 0) * 100) / 100);
+        chartLines.push(`    line "${name} %" [` + percentages.join(', ') + ']');
+    }
     
     chartLines.push('```');
     
@@ -221,7 +227,7 @@ export function generatePercentageChart(weeklyData) {
     const legendExplanation = [
         '',
         '**Legend:**',
-        '- 🤖 **Copilot Usage %**: Percentage of PRs that used GitHub Copilot assistance',
+        ...AI_TOOLS.map(({ name, colorName }) => `- **${name} %** (${colorName}): Percentage of PRs where ${name} was the detected AI tool`),
         '- **Higher percentages indicate increased adoption of AI-assisted development**'
     ];
     
@@ -264,8 +270,8 @@ export function generateRepositoryDataTable(weeklyData) {
  */
 export function generatePercentageDataTable(weeklyData) {
     const lines = [];
-    lines.push('| Week | Total PRs | Copilot % | Review % | Agent % |');
-    lines.push('|------|-----------|-----------|----------|---------|');
+    lines.push('| Week | Total PRs | Copilot % | Copilot Review % | Copilot Agent % | Claude % | Codex % |');
+    lines.push('|------|-----------|-----------|------------------|-----------------|----------|---------|');
     
     // Sort weeks chronologically
     const sortedWeeks = Object.keys(weeklyData).sort((a, b) => {
@@ -280,7 +286,7 @@ export function generatePercentageDataTable(weeklyData) {
         const reviewPct = Math.round((data.copilotReviewPercentage || 0) * 100) / 100;
         const agentPct = Math.round((data.copilotAgentPercentage || 0) * 100) / 100;
         
-        lines.push(`| ${week} | ${data.totalPRs} | ${copilotPct}% | ${reviewPct}% | ${agentPct}% |`);
+        lines.push(`| ${week} | ${data.totalPRs} | ${copilotPct}% | ${reviewPct}% | ${agentPct}% | ${data.claudePercentage || 0}% | ${data.codexPercentage || 0}% |`);
     }
     
     return lines.join('\n');
@@ -983,7 +989,8 @@ export function generateCodingAgentPieChart(results) {
 }
 
 /**
- * Generate a mermaid bar chart showing detected AI tool usage per week.
+ * Generate a mermaid line chart showing detected AI tool usage per week.
+ * Lines, as mermaid draws bars on top of each other and the highest one hides the rest.
  * Only includes weeks where at least one AI-assisted PR exists.
  */
 export function generateCodingAgentWeeklyChart(weeklyData, results) {
@@ -1027,6 +1034,7 @@ export function generateCodingAgentWeeklyChart(weeklyData, results) {
 
     const chartLines = [];
     chartLines.push('```mermaid');
+    chartLines.push(chartColors(activeAgents.map(agent => AI_TOOLS.find(tool => tool.name === agent.name).color)));
     chartLines.push('xychart-beta');
     chartLines.push('    title "Detected AI Tool Usage by Week"');
     chartLines.push('    x-axis [' + sortedWeeks.map(w => `"${formatWeekForDisplay(w)}"`).join(', ') + ']');
@@ -1034,7 +1042,7 @@ export function generateCodingAgentWeeklyChart(weeklyData, results) {
 
     for (const agent of activeAgents) {
         const values = sortedWeeks.map(w => agentDataMap[agent.name](w));
-        chartLines.push(`    bar "${agent.name}" [` + values.join(', ') + ']');
+        chartLines.push(`    line "${agent.name}" [` + values.join(', ') + ']');
     }
 
     chartLines.push('```');
@@ -1144,12 +1152,24 @@ export async function generateMermaidCharts() {
         const summaryStats = generateSummaryStats(results);
         await writeToStepSummary(summaryStats);
         await writeToStepSummary('');
+        await writeToStepSummary('### 🤖 AI Tools');
+        await writeToStepSummary('');
+        await writeToStepSummary(generateAIToolsTable(results));
+        await writeToStepSummary('');
+
+        // Older reports do not have this data
+        if (results.timeToMerge) {
+            await writeToStepSummary('### ⏳ Time to Merge');
+            await writeToStepSummary('');
+            await writeToStepSummary(generateTimeToMergeTable(results.timeToMerge));
+            await writeToStepSummary('');
+        }
         
         // Generate trend chart
         const trendChart = generateTrendChart(weeklyData);
         await writeToStepSummary('## 📈 Pull Request Trends');
         await writeToStepSummary('');
-        await writeToStepSummary('*This chart displays both total PR volume and Copilot-assisted PRs over time.*');
+        await writeToStepSummary('*This chart displays total PR volume and the PRs assisted by Copilot, Claude and Codex over time.*');
         await writeToStepSummary(trendChart);
         
         // Generate trend data table
@@ -1164,7 +1184,7 @@ export async function generateMermaidCharts() {
         // Generate percentage chart
         const percentageChart = generatePercentageChart(weeklyData);
         await writeToStepSummary('');
-        await writeToStepSummary('## 🤖 GitHub Copilot Usage Trends');
+        await writeToStepSummary('## 🤖 AI Tool Usage Trends');
         await writeToStepSummary('');
         await writeToStepSummary('*This chart displays the adoption rate as percentage of total PRs over time.*');
         await writeToStepSummary(percentageChart);
@@ -1172,7 +1192,7 @@ export async function generateMermaidCharts() {
         // Generate percentage data table
         const percentageTable = generatePercentageDataTable(weeklyData);
         await writeToStepSummary('<details>');
-        await writeToStepSummary('<summary>📊 Copilot Usage Percentage Data</summary>');
+        await writeToStepSummary('<summary>📊 AI Tool Usage Percentage Data</summary>');
         await writeToStepSummary('');
         await writeToStepSummary(percentageTable);
         await writeToStepSummary('');

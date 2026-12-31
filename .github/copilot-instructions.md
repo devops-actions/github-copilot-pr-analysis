@@ -35,7 +35,7 @@ It analyzes pull requests across GitHub organizations or user accounts and repor
 - For an organization all PRs are counted; for a user only the PRs they are involved in.
 - Cache keys follow the pattern `<resource>_<owner>_<page>`.
 - Retry logic with exponential backoff is centralised in `_makeApiRequestWithRetry`.
-- Private repository names are masked in CI environments (see `maskPrivateRepoName`).
+- Private repository names, PR titles and URLs, and workflow names are masked in CI environments (see `maskPrivateRepoName`, `maskPullRequestDetails` and `maskMessage`).
 
 ## Running locally
 

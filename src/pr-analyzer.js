@@ -31,6 +31,16 @@ export function maskPrivateRepoName(repoName, isPrivate) {
 }
 
 /**
+ * Mask the PR details that identify a private repository if running in CI.
+ */
+export function maskPullRequestDetails({ title, url }, isPrivate) {
+    if (isRunningInCI() && isPrivate) {
+        return { title: '<private-pr>', url: null };
+    }
+    return { title, url };
+}
+
+/**
  * Determine if we should show repository analysis messages.
  * Returns false for private repositories when running in CI to protect privacy.
  */
@@ -74,6 +84,9 @@ export class GitHubPRAnalyzer {
         
         // Cache for repository privacy information
         this.repoPrivacyCache = new Map();
+
+        // Full names of the private repositories in this analysis, to mask them in messages
+        this.privateRepoNames = new Set();
         
         // Set up HTTP caching with 20-hour expiration
         this.cache = new NodeCache({ stdTTL: 20 * 60 * 60 }); // 20 hours in seconds
@@ -84,6 +97,19 @@ export class GitHubPRAnalyzer {
             headers: this.headers,
             timeout: 30000 // 30 second timeout
         });
+    }
+
+    /**
+     * Mask the names of private repositories in a message if running in CI.
+     */
+    maskMessage(message) {
+        if (!isRunningInCI()) {
+            return message;
+        }
+        // Longest first, as one name can be the start of another
+        return [...this.privateRepoNames]
+            .sort((a, b) => b.length - a.length)
+            .reduce((text, name) => text.replaceAll(name, maskPrivateRepoName(name, true)), message);
     }
 
     /**
@@ -117,6 +143,7 @@ export class GitHubPRAnalyzer {
             }
         }
 
+        context = this.maskMessage(context);
         let lastError;
         
         for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -479,7 +506,7 @@ export class GitHubPRAnalyzer {
                     console.log(`Repository [${maskedName}] not found or not accessible`);
                     return [];
                 }
-                throw new Error(`Failed to fetch pull requests for ${repo}: ${error.message}`, { cause: error });
+                throw new Error(`Failed to fetch pull requests for ${this.maskMessage(repo)}: ${error.message}`, { cause: error });
             }
         }
         
@@ -857,6 +884,9 @@ export class GitHubPRAnalyzer {
             
             const isPrivate = isPrivateRepository(repo);
             const maskedRepoName = maskPrivateRepoName(repoFullName, isPrivate);
+            if (isPrivate) {
+                this.privateRepoNames.add(repoFullName);
+            }
             
             if (shouldShowAnalysisMessage(isPrivate)) {
                 console.log(`Analyzing repository: [${maskedRepoName}]`);
@@ -1035,9 +1065,10 @@ export class GitHubPRAnalyzer {
                     }
                     
                     // Store PR details (Dependabot PRs are excluded)
+                    const { title, url } = maskPullRequestDetails({ title: pr.title, url: pr.html_url }, isPrivate);
                     const prDetails = {
                         number: pr.number,
-                        title: pr.title,
+                        title,
                         author: pr.user ? pr.user.login : 'unknown',
                         repository: maskedRepoName,
                         createdAt: pr.created_at,
@@ -1047,7 +1078,7 @@ export class GitHubPRAnalyzer {
                         aiTool: aiTool,
                         aiType: aiType,
                         dependabotPr: false, // Always false since we exclude Dependabot PRs
-                        url: pr.html_url,
+                        url,
                         collaborators: new Set([
                             // Add author
                             pr.user ? pr.user.login : null,
@@ -1139,6 +1170,7 @@ export class GitHubPRAnalyzer {
                             weeklyData[runWeekKey].actionsUsage.totalRuns++;
                             weeklyData[runWeekKey].actionsUsage.runDetails.push({
                                 ...runDetail,
+                                name: isRunningInCI() && isPrivate ? '<private-workflow>' : runDetail.name,
                                 repository: maskedRepoName
                             });
                         }
@@ -1354,7 +1386,7 @@ export class GitHubPRAnalyzer {
                 runs.push(...response.workflow_runs);
                 page++;
             } catch (error) {
-                console.log(`Warning: Could not fetch workflow runs for ${repoFullName}: ${error.message}`);
+                console.log(`Warning: Could not fetch workflow runs for ${this.maskMessage(repoFullName)}: ${error.message}`);
                 break;
             }
         }
@@ -1378,7 +1410,7 @@ export class GitHubPRAnalyzer {
             );
             return response;
         } catch (error) {
-            console.log(`Warning: Could not fetch jobs for workflow run ${runId} in ${repoFullName}: ${error.message}`);
+            console.log(`Warning: Could not fetch jobs for workflow run ${runId} in ${this.maskMessage(repoFullName)}: ${error.message}`);
             return { jobs: [] };
         }
     }
@@ -1448,7 +1480,7 @@ export class GitHubPRAnalyzer {
         const workflowRuns = await this.getRepositoryWorkflowRuns(repoFullName, since);
         
         // Debug logging to understand what runs we're analyzing
-        if (process.env.DEBUG_ACTIONS) {
+        if (process.env.DEBUG_ACTIONS && shouldShowAnalysisMessage(this.privateRepoNames.has(repoFullName))) {
             console.log(`\nDebug: Analyzing ${workflowRuns.length} workflow runs for ${repoFullName}`);
             workflowRuns.forEach((run, index) => {
                 console.log(`  Run ${index + 1}:`);
@@ -1539,7 +1571,7 @@ export class GitHubPRAnalyzer {
                         prTitle = `PR #${pr.number}`;
                     }
 
-                    const prLink = `[${prTitle}](${pr.url})`;
+                    const prLink = pr.url ? `[${prTitle}](${pr.url})` : prTitle;
                     const aiDisplay = pr.aiAssisted ? `${pr.aiTool}-${pr.aiType}` : 'none';
 
                     // Add lines of code changed info

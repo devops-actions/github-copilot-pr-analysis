@@ -20,7 +20,7 @@ A GitHub Action that analyzes pull requests across your repositories to track Gi
   - Copilot assistance types breakdown
   - Usage percentage trends
   - Detailed data tables
-- **Privacy-First**: Automatic masking of private repository names in CI environments
+- **Privacy-First**: Automatic masking of private repository names, PR titles and PR URLs in CI environments
 - **Performance Optimized**: Built-in HTTP caching with 20-hour TTL and API retry logic with exponential backoff
 - **Multiple Output Formats**: JSON and CSV exports for further analysis
 - **Organization Filtering**: Include or exclude specific organizations/repositories via configuration file
@@ -279,9 +279,9 @@ For backwards compatibility, you can also create a `skipped_orgs.txt` file in yo
 
 ### Privacy & Security
 
-- Automatically masks private repository names when running in CI environments
+- In CI environments the names of private repositories, the titles and URLs of their PRs, and the names of their workflows are masked in the logs and the report
 - Only displays analysis messages for public repositories in CI
-- No sensitive data exposed in logs or outputs
+- User names, PR numbers, dates and line counts are not masked, also for private repositories. Keep that in mind when you publish the report
 
 ### Performance Optimization
 

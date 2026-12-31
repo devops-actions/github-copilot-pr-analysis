@@ -2,7 +2,7 @@
 
 ## Project overview
 
-This is a **Node.js ESM project** that ships both as a GitHub Action (`action.yml`) and as an npm CLI package (`@rajbos/github-copilot-pr-analysis`).
+This is a **Node.js ESM project** that ships both as a GitHub Action (`action.yml`) and as an npm CLI package (`@devops-actions/github-copilot-pr-analysis`).
 
 It analyzes pull requests across GitHub organizations or user accounts and reports Copilot, Claude, and Codex usage patterns with weekly breakdown and optional Mermaid chart generation.
 

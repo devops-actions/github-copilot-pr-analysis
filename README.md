@@ -1,24 +1,27 @@
 # [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/devops-actions/github-copilot-pr-analysis/badge)](https://api.securityscorecards.dev/projects/github.com/devops-actions/github-copilot-pr-analysis)
 
-# GitHub Copilot PR Analysis Action
+# AI PR Analysis
 
-A GitHub Action that analyzes pull requests across your repositories to track GitHub Copilot usage, collaboration patterns, and development metrics.
+A GitHub Action and CLI that show how much of your pull request work is done with AI. It detects GitHub Copilot, Claude and Codex, and compares how long AI-assisted and manual PRs take to merge.
+
+The repository and package names still say Copilot, as that was the first tool it could detect.
 
 ## Features
 
-- **Copilot Usage Detection**: Automatically detects GitHub Copilot-assisted PRs with detailed breakdown:
-  - Copilot Coding Review assistance
-  - Copilot Coding Agent contributions
-  - Manual PRs (no Copilot assistance)
+- **AI Tool Detection**: Detects PRs assisted by GitHub Copilot, Claude or Codex, and shows for each tool:
+  - Review: the tool reviewed the PR
+  - Agent: the tool wrote code for the PR
+- **Time to Merge**: Compares the median time from creation to merge of AI-assisted and manual PRs
 - **Multi-Repository Analysis**: Analyze all repositories or specific ones across your account or organization
 - **Dependabot Detection**: Identifies and categorizes Dependabot PRs separately
 - **Comprehensive Metrics**: Track commits, line changes (additions/deletions), file modifications
 - **GitHub Actions Usage**: Monitor Actions runs and minutes consumed by Copilot-triggered workflows
 - **Weekly Aggregation**: Automatic weekly grouping with trend analysis over 3-month period (configurable)
 - **Mermaid Charts**: Generate beautiful visualizations including:
-  - PR trends over time (total vs Copilot-assisted)
-  - Copilot assistance types breakdown
-  - Usage percentage trends
+  - PR trends over time (total, Copilot, Claude and Codex)
+  - Usage percentage per AI tool
+  - Distribution over the AI tools, when more than one is detected
+  - Copilot only: assistance types and commit counts
   - Detailed data tables
 - **Privacy-First**: Automatic masking of private repository names, PR titles and PR URLs in CI environments
 - **Performance Optimized**: Built-in HTTP caching with 20-hour TTL and API retry logic with exponential backoff
@@ -94,7 +97,7 @@ jobs:
         uses: actions/checkout@v4
       
       - name: Run PR analysis with charts
-        uses: devops-actions/github-copilot-pr-analysis@v1.0.0
+        uses: devops-actions/github-copilot-pr-analysis@v1.0.1
         with:
           github_token: ${{ secrets.GH_PAT }}
           output_format: ${{ inputs.output_format || 'json' }}
@@ -105,7 +108,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pr-analysis-results
-          path: report/pr_analysis_*
+          path: report/
           retention-days: 30
 ```
 
@@ -123,7 +126,7 @@ To persist the HTTP cache between workflow runs and improve performance:
             http-cache-
       
       - name: Run PR analysis
-        uses: devops-actions/github-copilot-pr-analysis@v1.0.0
+        uses: devops-actions/github-copilot-pr-analysis@v1.0.1
         with:
           github_token: ${{ secrets.GH_PAT }}
 ```
@@ -134,7 +137,7 @@ To analyze only a specific repository:
 
 ```yaml
       - name: Run PR analysis
-        uses: devops-actions/github-copilot-pr-analysis@v1.0.0
+        uses: devops-actions/github-copilot-pr-analysis@v1.0.1
         with:
           github_token: ${{ secrets.GH_PAT }}
           analyze_all_repos: 'false'
@@ -152,7 +155,7 @@ Run only the PR analysis without generating charts:
 
 ```yaml
       - name: Run PR analysis only
-        uses: devops-actions/github-copilot-pr-analysis/analyze@v1.0.0
+        uses: devops-actions/github-copilot-pr-analysis/analyze@v1.0.1
         with:
           github_token: ${{ secrets.GH_PAT }}
           output_format: 'json'
@@ -165,7 +168,7 @@ Generate charts from existing analysis results:
 
 ```yaml
       - name: Generate charts from existing analysis
-        uses: devops-actions/github-copilot-pr-analysis/charts@v1.0.0
+        uses: devops-actions/github-copilot-pr-analysis/charts@v1.0.1
         with:
           github_token: ${{ secrets.GH_PAT }}
 ```
@@ -191,6 +194,7 @@ The action generates several outputs in the `report/` directory of the workspace
 
 - **`pr_analysis_YYYYMMDD_HHMMSS.json`**: Comprehensive JSON analysis with all metrics
 - **`pr_analysis_YYYYMMDD_HHMMSS.csv`**: CSV format for spreadsheet analysis (when `output_format: 'csv'`)
+- **`time_to_merge_YYYYMMDD_HHMMSS.csv`**: Time to merge per group (when `output_format: 'csv'`)
 - **GitHub Actions Step Summary**: Beautiful charts and tables directly in the workflow run summary
 
 ### JSON Output Structure
@@ -202,9 +206,17 @@ The action generates several outputs in the `report/` directory of the workspace
   "analyzedRepository": "all_repositories",
   "totalRepositories": 25,
   "totalPRs": 145,
+  "totalAIAssistedPRs": 112,
   "totalCopilotPRs": 98,
+  "totalClaudePRs": 11,
+  "totalCodexPRs": 3,
   "totalActionsRuns": 1250,
   "totalActionsMinutes": 3420,
+  "timeToMerge": {
+    "smallGroupLimit": 10,
+    "aiAssisted": { "mergedPRs": 91, "medianHours": 5.25, "smallGroup": false },
+    "manual": { "mergedPRs": 8, "medianHours": 20.5, "smallGroup": true }
+  },
   "weeklyAnalysis": {
     "2024-W48": {
       "totalPRs": 12,
@@ -212,6 +224,9 @@ The action generates several outputs in the `report/` directory of the workspace
       "copilotPercentage": 66.67,
       "copilotReviewPRs": 5,
       "copilotAgentPRs": 3,
+      "claudeAssistedPRs": 1,
+      "codexAssistedPRs": 0,
+      "aiAssistedPRs": 9,
       "uniqueCollaborators": 4,
       "collaborators": ["user1", "user2"],
       "repositories": ["repo1", "repo2"],
@@ -224,6 +239,15 @@ The action generates several outputs in the `report/` directory of the workspace
   }
 }
 ```
+
+### Time to Merge
+
+The report compares the median time from creation to merge of AI-assisted and manual PRs. It uses the PRs that are already loaded, so it needs no extra API calls.
+
+- Only merged PRs that were created in the analysis period count. Dependabot PRs are left out.
+- `medianHours` is `null` when a group has no merged PRs.
+- A group with fewer than 10 merged PRs is marked as small (`smallGroup`, ⚠️ in the step summary). Do not draw conclusions from it.
+- A difference does not show that AI caused it. The size and type of the changes also play a role.
 
 ## Requirements
 
@@ -254,7 +278,7 @@ You can control which organizations and repositories to analyze using the `skipp
 
 ```yaml
       - name: Run PR analysis with charts
-        uses: devops-actions/github-copilot-pr-analysis@v1.0.0
+        uses: devops-actions/github-copilot-pr-analysis@v1.0.1
         with:
           github_token: ${{ secrets.GH_PAT }}
           skipped_orgs: |
@@ -293,11 +317,14 @@ For backwards compatibility, you can also create a `skipped_orgs.txt` file in yo
 ### Detection Capabilities
 
 The action can detect:
-- **Copilot Coding Agent PRs**: PRs created by GitHub Copilot
-- **Copilot Review PRs**: PRs with Copilot-assisted code reviews
-- **Dependabot PRs**: Automated dependency update PRs
-- **Commit Patterns**: User vs Copilot commit ratios in PRs
+- **Agent PRs**: PRs created by, assigned to, or with commits co-authored by Copilot, Claude or Codex
+- **Review PRs**: PRs reviewed by the Copilot, Claude or Codex bot
+- **Copilot mentions**: PRs that mention Copilot or "AI-assisted" in the title, description or a commit message count as Copilot
+- **Dependabot PRs**: PRs by Dependabot, and all other PRs with `bump`, `update` or `build(deps)` in the title. They are left out of the analysis
+- **Commit Patterns**: User vs AI commit counts in AI-assisted PRs
 - **Line Changes**: Additions, deletions, and files modified
+
+Each PR counts for one AI tool, the first one that is detected. AI use that leaves no trace in the PR is not detected, so that PR counts as manual.
 
 ## Documentation
 
@@ -350,11 +377,11 @@ npm run charts
 
 The action generates several types of Mermaid charts:
 
-**PR Trend Chart**: Shows total PRs vs Copilot-assisted PRs over time
+**PR Trend Chart**: Shows total PRs and the PRs assisted by Copilot, Claude and Codex over time
 
-**Copilot Types Chart**: Breakdown of Coding Review vs Coding Agent assistance
+**Usage Percentage Chart**: Tracks the adoption rate of each AI tool over time
 
-**Usage Percentage Chart**: Tracks Copilot adoption rate over time
+**Copilot Types Chart**: Breakdown of Coding Review vs Coding Agent assistance by Copilot
 
 ### Data Tables
 
@@ -384,6 +411,7 @@ Originally developed by [@rajbos](https://github.com/rajbos) and extracted into 
 
 ## Version History
 
+- **v1.0.1** - Masks PR titles, PR URLs and workflow names of private repositories in CI
 - **v1.0.0** - First stable release
   - Runs on Node.js 24
   - npm CLI with JSON output

@@ -4,7 +4,7 @@
 
 This is a **Node.js ESM project** that ships both as a GitHub Action (`action.yml`) and as an npm CLI package (`@devops-actions/github-copilot-pr-analysis`).
 
-It analyzes pull requests across GitHub organizations or user accounts and reports Copilot, Claude, and Codex usage patterns with weekly breakdown and optional Mermaid chart generation.
+It analyzes pull requests across GitHub organizations or user accounts and reports Copilot, Claude, and Codex usage patterns with weekly breakdown, a time to merge comparison and optional Mermaid chart generation.
 
 ## Tech stack
 
@@ -21,6 +21,8 @@ It analyzes pull requests across GitHub organizations or user accounts and repor
 | `src/cli.js` | npm CLI entry (`copilot-pr-analysis` binary) |
 | `src/pr-analyzer.js` | Core `GitHubPRAnalyzer` class |
 | `src/mermaid-generator.js` | Mermaid chart generation |
+| `src/ai-tools.js` | The detected AI tools, their chart colors and totals table |
+| `src/time-to-merge.js` | Time to merge of AI-assisted and manual PRs |
 | `src/constants.js` | Shared constants (e.g. `REPORT_FOLDER`) |
 | `tests/` | Jest test suites |
 | `action.yml` | GitHub Action definition |

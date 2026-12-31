@@ -196,12 +196,12 @@ async function runChartGeneration() {
 // Configure CLI
 program
     .name('pr-analysis-tool')
-    .description('GitHub Pull Request Analysis Tool for Copilot Usage Tracking')
+    .description('GitHub Pull Request Analysis Tool for AI Usage Tracking (Copilot, Claude and Codex)')
     .version(packageJson.version);
 
 program
     .command('analyze')
-    .description('Analyze pull requests for Copilot usage')
+    .description('Analyze pull requests for AI usage (Copilot, Claude and Codex)')
     .option('--format <format>', 'Output format (json or csv)', 'json')
     .option('--all-repos', 'Analyze all repositories for the user')
     .option('--repo <repo>', 'Specific repository to analyze')
@@ -224,7 +224,7 @@ program
         } else {
             console.error('Error: Please specify --mode=analyze or --mode=charts, or use specific commands');
             console.log('\nAvailable commands:');
-            console.log('  analyze  - Analyze pull requests for Copilot usage');
+            console.log('  analyze  - Analyze pull requests for AI usage (Copilot, Claude and Codex)');
             console.log('  charts   - Generate mermaid charts from analysis results');
             console.log('\nExamples:');
             console.log('  npm run analyze');

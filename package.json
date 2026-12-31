@@ -1,7 +1,7 @@
 {
   "name": "@devops-actions/github-copilot-pr-analysis",
   "version": "1.0.1",
-  "description": "GitHub Action and CLI to analyze GitHub PRs for Copilot usage",
+  "description": "GitHub Action and CLI to analyze AI-assisted GitHub PRs: Copilot, Claude and Codex usage, and time to merge",
   "main": "src/index.js",
   "bin": {
     "copilot-pr-analysis": "src/cli.js"
@@ -33,6 +33,9 @@
     "pull-request",
     "analysis",
     "copilot",
+    "claude",
+    "codex",
+    "ai",
     "automation",
     "github-actions",
     "cli"

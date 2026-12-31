@@ -1,5 +1,5 @@
 name: 'PR Analysis with Charts'
-description: 'Run PR analysis and generate Mermaid charts'
+description: 'Analyze AI-assisted PRs (Copilot, Claude and Codex) and their time to merge, with Mermaid charts'
 inputs:
   github_token:
     description: 'GitHub token with repo and pull-requests read permissions'

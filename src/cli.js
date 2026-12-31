@@ -11,7 +11,7 @@ const program = new Command();
 
 program
     .name('copilot-pr-analysis')
-    .description('Analyze GitHub PRs for Copilot usage and output raw JSON')
+    .description('Analyze GitHub PRs for Copilot, Claude and Codex usage and output raw JSON')
     .version(packageJson.version)
     .argument('<org>', 'GitHub organization or user name to analyze')
     .option('-t, --token <token>', 'GitHub personal access token (defaults to GH_PAT or GITHUB_TOKEN env var)')

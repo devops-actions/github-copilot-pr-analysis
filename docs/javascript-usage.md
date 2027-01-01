@@ -56,6 +56,8 @@ node src/index.js analyze --repo my-repo
 node src/index.js analyze --format csv --all-repos
 ```
 
+An option wins from its environment variable. `--all-repos` and `--repo` can't be combined.
+
 #### Generate Charts
 
 ```bash

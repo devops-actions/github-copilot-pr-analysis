@@ -97,7 +97,7 @@ jobs:
         uses: actions/checkout@v4
       
       - name: Run PR analysis with charts
-        uses: devops-actions/github-copilot-pr-analysis@v1.0.1
+        uses: devops-actions/github-copilot-pr-analysis@v1.1.0
         with:
           github_token: ${{ secrets.GH_PAT }}
           output_format: ${{ inputs.output_format || 'json' }}
@@ -126,7 +126,7 @@ To persist the HTTP cache between workflow runs and improve performance:
             http-cache-
       
       - name: Run PR analysis
-        uses: devops-actions/github-copilot-pr-analysis@v1.0.1
+        uses: devops-actions/github-copilot-pr-analysis@v1.1.0
         with:
           github_token: ${{ secrets.GH_PAT }}
 ```
@@ -137,7 +137,7 @@ To analyze only a specific repository:
 
 ```yaml
       - name: Run PR analysis
-        uses: devops-actions/github-copilot-pr-analysis@v1.0.1
+        uses: devops-actions/github-copilot-pr-analysis@v1.1.0
         with:
           github_token: ${{ secrets.GH_PAT }}
           analyze_all_repos: 'false'
@@ -155,7 +155,7 @@ Run only the PR analysis without generating charts:
 
 ```yaml
       - name: Run PR analysis only
-        uses: devops-actions/github-copilot-pr-analysis/analyze@v1.0.1
+        uses: devops-actions/github-copilot-pr-analysis/analyze@v1.1.0
         with:
           github_token: ${{ secrets.GH_PAT }}
           output_format: 'json'
@@ -168,7 +168,7 @@ Generate charts from existing analysis results:
 
 ```yaml
       - name: Generate charts from existing analysis
-        uses: devops-actions/github-copilot-pr-analysis/charts@v1.0.1
+        uses: devops-actions/github-copilot-pr-analysis/charts@v1.1.0
         with:
           github_token: ${{ secrets.GH_PAT }}
 ```
@@ -278,7 +278,7 @@ You can control which organizations and repositories to analyze using the `skipp
 
 ```yaml
       - name: Run PR analysis with charts
-        uses: devops-actions/github-copilot-pr-analysis@v1.0.1
+        uses: devops-actions/github-copilot-pr-analysis@v1.1.0
         with:
           github_token: ${{ secrets.GH_PAT }}
           skipped_orgs: |
@@ -411,6 +411,10 @@ Originally developed by [@rajbos](https://github.com/rajbos) and extracted into 
 
 ## Version History
 
+- **v1.1.0** - Time to merge and a fix for private repositories
+  - Compares the time to merge of AI-assisted and manual PRs
+  - Shows the results as AI PR analysis, with Copilot, Claude and Codex next to each other
+  - Masks the details of a private repository in CI when only that repository is analyzed
 - **v1.0.1** - Masks PR titles, PR URLs and workflow names of private repositories in CI
 - **v1.0.0** - First stable release
   - Runs on Node.js 24

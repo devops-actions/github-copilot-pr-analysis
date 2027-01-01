@@ -20,7 +20,7 @@ export function maskPrivateInfoForDisplay(value) {
         if (value && !['all_repositories', 'N/A', 'unknown'].includes(value)) {
             // Check if this looks like it could be private info
             if (value.includes('<private-repo>') || value.startsWith('<private')) {
-                return value; // Already masked
+                return `\`${value}\``; // Already masked, as code because Markdown hides it as an HTML tag
             }
             // For analyzed_user, we keep it but could mask if needed
             return value;

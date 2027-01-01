@@ -18,8 +18,8 @@ function pullRequest(repo) {
     };
 }
 
-function createAnalyzer(failingPath = null) {
-    const analyzer = new GitHubPRAnalyzer('test_token', 'some-org', null, true);
+function createAnalyzer(failingPath = null, singleRepo = null) {
+    const analyzer = new GitHubPRAnalyzer('test_token', 'some-org', singleRepo, true);
     jest.spyOn(analyzer, '_sleep').mockResolvedValue();
     jest.spyOn(analyzer, 'loadSkippedOrganizations').mockResolvedValue({ fullySkipped: [], partiallySkipped: {} });
     jest.spyOn(analyzer, 'isCopilotTriggeredRun').mockReturnValue(true);
@@ -31,6 +31,9 @@ function createAnalyzer(failingPath = null) {
         const repo = path.includes(PRIVATE) ? PRIVATE : PUBLIC;
         if (path === '/orgs/some-org/repos') {
             return { data: firstPage ? [{ full_name: PRIVATE, private: true }, { full_name: PUBLIC, private: false }] : [] };
+        }
+        if (path === `/repos/${repo}`) {
+            return { data: { full_name: repo, private: repo === PRIVATE } };
         }
         if (path.endsWith('/pulls')) {
             return { data: firstPage ? [pullRequest(repo)] : [] };
@@ -92,6 +95,43 @@ describe('GitHubPRAnalyzer - masking of private repositories', () => {
 
         expect(output.join('\n')).toContain('Server error');
         expect(output.join('\n')).not.toContain('secret-repo');
+    });
+
+    test('a single private repository is not named in CI', async () => {
+        process.env.GITHUB_ACTIONS = 'true';
+        const results = await createAnalyzer(null, 'secret-repo').analyzePullRequests();
+        const [week] = Object.values(results.weeklyAnalysis);
+
+        expect(results.totalPRs).toBe(1);
+        expect(results.analyzedRepository).toBe('<private-repo>');
+        expect(week.pullRequests[0]).toMatchObject({ title: '<private-pr>', url: null, repository: '<private-repo>' });
+        expect(JSON.stringify(results)).not.toContain('secret-repo');
+        expect(output.join('\n')).not.toContain('secret-repo');
+    });
+
+    test.each(['/secret-repo', '/pulls', '/actions/runs', '/jobs', '/files', '/reviews'])('errors on %s do not name a single private repository in CI', async failingPath => {
+        process.env.CI = 'true';
+        const results = await createAnalyzer(failingPath, 'secret-repo').analyzePullRequests();
+
+        expect(output.join('\n')).toContain('Server error');
+        expect(output.join('\n')).not.toContain('secret-repo');
+        expect(JSON.stringify(results)).not.toContain('secret-repo');
+    });
+
+    test('a single public repository keeps its details in CI', async () => {
+        process.env.GITHUB_ACTIONS = 'true';
+        const results = await createAnalyzer(null, 'public-repo').analyzePullRequests();
+        const [week] = Object.values(results.weeklyAnalysis);
+
+        expect(results.analyzedRepository).toBe('public-repo');
+        expect(week.pullRequests[0]).toMatchObject({ title: `Title in ${PUBLIC}`, url: `https://github.com/${PUBLIC}/pull/7`, repository: PUBLIC });
+        expect(output.join('\n')).toContain(`Starting PR analysis for ${PUBLIC}`);
+    });
+
+    test('a single private repository is not masked outside CI', async () => {
+        const results = await createAnalyzer(null, 'secret-repo').analyzePullRequests();
+
+        expect(results.analyzedRepository).toBe('secret-repo');
     });
 
     test('nothing is masked outside CI', async () => {

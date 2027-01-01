@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import { GitHubPRAnalyzer } from './pr-analyzer.js';
+import { resolveAnalyzeOptions } from './analyze-options.js';
 import packageJson from '../package.json' with { type: 'json' };
 import { generateMermaidCharts } from './mermaid-generator.js';
 
@@ -25,38 +26,23 @@ async function printRateLimitInfo(analyzer) {
 
 /**
  * Run PR analysis.
+ * @param {Object} options - Parsed command line options
  */
-async function runAnalysis() {
+async function runAnalysis(options) {
     const startTime = new Date();
 
     // Get environment variables
     const githubToken = process.env.GH_PAT || process.env.GITHUB_TOKEN;
     const owner = process.env.GITHUB_REPOSITORY_OWNER || 'rajbos';
-    let repo = process.env.GITHUB_REPOSITORY_NAME;
-    const outputFormat = process.env.OUTPUT_FORMAT || 'json';
-    const analyzeAll = (process.env.ANALYZE_ALL_REPOS || 'true').toLowerCase() === 'true';
-    const cleanCache = (process.env.CLEAN_CACHE || 'false').toLowerCase() === 'true';
+    const { repo, analyzeAll, outputFormat, cleanCache } = resolveAnalyzeOptions(options);
     
     if (!githubToken) {
         console.error('Error: GITHUB_TOKEN environment variable is required');
         process.exit(1);
     }
     
-    // If running in GitHub Actions, extract owner/repo from GITHUB_REPOSITORY
-    if (process.env.GITHUB_REPOSITORY) {
-        const fullRepo = process.env.GITHUB_REPOSITORY;
-        const [ghOwner, currentRepo] = fullRepo.split('/');
-        const finalOwner = ghOwner || owner;
-        if (!analyzeAll) {
-            repo = currentRepo;
-        }
-        
-        console.log(`Using owner: [${finalOwner}]`);
-    }
-    
     if (analyzeAll) {
         console.log(`Analyzing all repositories for user: [${owner}]`);
-        repo = null; // Set to null to analyze all repos
     } else if (repo) {
         // The analyzer logs the name, after checking if the repository is private
         console.log(`Analyzing a single repository for: [${owner}]`);
@@ -203,11 +189,11 @@ program
 program
     .command('analyze')
     .description('Analyze pull requests for AI usage (Copilot, Claude and Codex)')
-    .option('--format <format>', 'Output format (json or csv)', 'json')
-    .option('--all-repos', 'Analyze all repositories for the user')
+    .addOption(new Option('--format <format>', 'Output format (default: OUTPUT_FORMAT or json)').choices(['json', 'csv']))
+    .addOption(new Option('--all-repos', 'Analyze all repositories for the user').conflicts('repo'))
     .option('--repo <repo>', 'Specific repository to analyze')
     .option('--clean-cache', 'Start with fresh cache')
-    .action(runAnalysis);
+    .action(options => runAnalysis(options));
 
 program
     .command('charts')
@@ -219,7 +205,7 @@ program
     .option('--mode <mode>', 'Execution mode: analyze or charts')
     .action((options) => {
         if (options.mode === 'analyze') {
-            runAnalysis();
+            runAnalysis({});
         } else if (options.mode === 'charts') {
             runChartGeneration();
         } else {

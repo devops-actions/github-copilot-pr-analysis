@@ -325,6 +325,28 @@ export class GitHubPRAnalyzer {
     }
 
     /**
+     * Get the single repository to analyze, with whether it is private.
+     * When that cannot be looked up it counts as private, so its name is never shown by mistake.
+     */
+    async getSingleRepository() {
+        const fullName = `${this.owner}/${this.repo}`;
+        let isPrivate = true;
+        try {
+            const details = await this._makeApiRequestWithRetry(
+                () => this.api.get(`/repos/${fullName}`),
+                'details of the repository', // without the name, it is not known yet if it can be shown
+                3,
+                true,
+                `repo_${fullName}`
+            );
+            isPrivate = details.private !== false;
+        } catch (error) {
+            console.log(`Warning: Could not check if the repository is private, so it is treated as private: ${error.message}`);
+        }
+        return { full_name: fullName, name: this.repo, private: isPrivate };
+    }
+
+    /**
      * Fetch all repositories for the user.
      */
     async getUserRepositories() {
@@ -827,7 +849,10 @@ export class GitHubPRAnalyzer {
         const now = new Date();
         const since = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000); // 90 days ago
         
-        console.log(`Starting PR analysis for ${this.owner}${this.repo ? `/${this.repo}` : ' (all repos)'}`);
+        const singleRepo = this.repo ? await this.getSingleRepository() : null;
+        const analyzedRepository = singleRepo ? maskPrivateRepoName(this.repo, isPrivateRepository(singleRepo)) : 'all_repositories';
+
+        console.log(`Starting PR analysis for ${this.owner}${singleRepo ? `/${analyzedRepository}` : ' (all repos)'}`);
         console.log(`Analysis period: ${since.toISOString()} to ${now.toISOString()}`);
         
         const weeklyData = {};
@@ -835,9 +860,9 @@ export class GitHubPRAnalyzer {
         const ownerIsOrg = await this.isOrganizationOwner();
         
         let repositories;
-        if (this.repo) {
+        if (singleRepo) {
             // Analyze single repository
-            repositories = [{ full_name: `${this.owner}/${this.repo}`, name: this.repo }];
+            repositories = [singleRepo];
         } else {
             // Analyze all user repositories
             repositories = await this.getUserRepositories();
@@ -1261,7 +1286,7 @@ export class GitHubPRAnalyzer {
             periodStart: since.toISOString(),
             periodEnd: now.toISOString(),
             analyzedUser: this.owner,
-            analyzedRepository: this.repo || 'all_repositories',
+            analyzedRepository,
             totalPRs: totalPRs,
             totalCopilotPRs: totalCopilotPRs,
             totalCopilotReviewPRs: totalCopilotReviewPRs,

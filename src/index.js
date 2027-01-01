@@ -51,14 +51,15 @@ async function runAnalysis() {
             repo = currentRepo;
         }
         
-        console.log(`Using owner: [${finalOwner}], repo: [${repo || 'all'}]`);
+        console.log(`Using owner: [${finalOwner}]`);
     }
     
     if (analyzeAll) {
         console.log(`Analyzing all repositories for user: [${owner}]`);
         repo = null; // Set to null to analyze all repos
     } else if (repo) {
-        console.log(`Analyzing single repository: [${owner}/${repo}]`);
+        // The analyzer logs the name, after checking if the repository is private
+        console.log(`Analyzing a single repository for: [${owner}]`);
     } else {
         console.error('Error: No repository specified and ANALYZE_ALL_REPOS is not true');
         process.exit(1);

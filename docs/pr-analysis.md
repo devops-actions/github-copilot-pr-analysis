@@ -265,7 +265,7 @@ Manual,8,20.5,true
 - **Authentication**: Uses Personal Access Token (`secrets.GITHUB_PAT`) for comprehensive repository access
 - **Permissions**: Read access to all user repositories, organization repositories, and pull requests
 - **Privacy**: No sensitive data in outputs, only public repository information
-  - In GitHub Actions: Private repository names are replaced with `<private-repo>` in logs and outputs, and the titles and URLs of their PRs are left out
+  - In GitHub Actions: Private repository names are replaced with `<private-repo>` in logs and outputs, and the titles and URLs of their PRs are left out. This also applies when you analyze a single repository; if the action can't check whether it is private, it is treated as private
   - In local/Codespace environments: Full repository information is shown for debugging purposes
 - **Retention**: 30-day artifact retention limit
 
